@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0A0F1E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LabStock">
+<title>LabStock Manager</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+
+<style>
+:root {
+  --bg:        #0A0F1E;
+  --bg2:       #111827;
+  --bg3:       #1C2333;
+  --surface:   #1E2A3A;
+  --border:    #2A3A50;
+  --border2:   #334155;
+  --text:      #E2E8F0;
+  --text2:     #94A3B8;
+  --text3:     #64748B;
+  --blue:      #3B82F6;
+  --blue-dim:  #1D4ED8;
+  --blue-glow: rgba(59,130,246,0.18);
+  --green:     #10B981;
+  --green-dim: #065F46;
+  --green-bg:  rgba(16,185,129,0.10);
+  --yellow:    #F59E0B;
+  --yellow-bg: rgba(245,158,11,0.12);
+  --red:       #EF4444;
+  --red-bg:    rgba(239,68,68,0.12);
+  --radius:    14px;
+  --radius-sm: 8px;
+  --nav-h:     64px;
+  --tab-h:     60px;
+  --safe-top:  env(safe-area-inset-top, 0px);
+  --safe-bot:  env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); }
+body { font-family: 'DM Sans', sans-serif; color: var(--text); overscroll-behavior: none; }
+
+/* ─── LAYOUT ─────────────────────────────────────────── */
+#app { display: flex; flex-direction: column; height: 100%; padding-top: var(--safe-top); }
+
+/* ─── TOP NAV ────────────────────────────────────────── */
+#topnav {
+  height: var(--nav-h);
+  background: rgba(10,15,30,0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 16px; gap: 12px;
+  flex-shrink: 0; position: relative; z-index: 30;
+}
+.nav-logo {
+  width: 36px; height: 36px; background: var(--blue-dim);
+  border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.nav-logo svg { width: 20px; height: 20px; }
+#nav-title { font-size: 16px; font-weight: 700; flex: 1; letter-spacing: -0.3px; }
+#nav-title span { color: var(--blue); }
+#bell-btn {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; position: relative; flex-shrink: 0;
+}
+#bell-btn svg { width: 18px; height: 18px; }
+#alert-badge {
+  position: absolute; top: -4px; right: -4px;
+  background: var(--red); color: #fff; font-size: 9px; font-weight: 700;
+  width: 16px; height: 16px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px solid var(--bg);
+}
+
+/* ─── SEARCH BAR ─────────────────────────────────────── */
+#searchbar {
+  padding: 10px 16px 6px;
+  background: var(--bg);
+  flex-shrink: 0;
+}
+.search-wrap {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; display: flex; align-items: center;
+  padding: 0 12px; gap: 8px; height: 42px;
+  transition: border-color .2s;
+}
+.search-wrap:focus-within { border-color: var(--blue); }
+.search-wrap svg { width: 16px; height: 16px; color: var(--text3); flex-shrink: 0; }
+#searchInput {
+  flex: 1; background: none; border: none; outline: none;
+  color: var(--text); font-family: inherit; font-size: 14px;
+}
+#searchInput::placeholder { color: var(--text3); }
+#clear-search {
+  width: 18px; height: 18px; background: var(--border2); border-radius: 50%;
+  display: none; align-items: center; justify-content: center; cursor: pointer;
+  flex-shrink: 0;
+}
+#clear-search svg { width: 10px; height: 10px; }
+
+/* ─── TAB SWITCHER ───────────────────────────────────── */
+#tabbar {
+  padding: 6px 16px 8px;
+  background: var(--bg);
+  flex-shrink: 0;
+}
+.tab-track {
+  background: var(--surface); border-radius: 12px;
+  display: flex; padding: 3px; gap: 2px;
+  border: 1px solid var(--border);
+}
+.tab-btn {
+  flex: 1; padding: 8px; border-radius: 9px; border: none;
+  background: none; color: var(--text2); font-family: inherit;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  transition: all .25s; white-space: nowrap;
+}
+.tab-btn.active {
+  background: var(--blue-dim); color: #fff;
+  box-shadow: 0 2px 8px rgba(29,78,216,0.4);
+}
+.tab-badge {
+  background: var(--red); color: #fff; font-size: 9px; font-weight: 700;
+  padding: 1px 5px; border-radius: 20px; min-width: 16px; text-align: center;
+}
+.tab-btn.active .tab-badge { background: rgba(255,255,255,0.25); }
+
+/* ─── KPI STRIP ──────────────────────────────────────── */
+#kpi-strip {
+  padding: 0 16px 10px;
+  display: flex; gap: 8px;
+  overflow-x: auto; flex-shrink: 0;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+#kpi-strip::-webkit-scrollbar { display: none; }
+.kpi-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 10px 14px;
+  min-width: 110px; flex-shrink: 0;
+}
+.kpi-label { font-size: 10px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+.kpi-value { font-size: 22px; font-weight: 700; line-height: 1; }
+.kpi-sub { font-size: 10px; color: var(--text2); margin-top: 2px; }
+.kpi-card.blue  { border-color: rgba(59,130,246,0.3);  background: rgba(59,130,246,0.06); }
+.kpi-card.blue  .kpi-value { color: var(--blue); }
+.kpi-card.red   { border-color: rgba(239,68,68,0.3);   background: rgba(239,68,68,0.06); }
+.kpi-card.red   .kpi-value { color: var(--red); }
+.kpi-card.green { border-color: rgba(16,185,129,0.3);  background: rgba(16,185,129,0.06); }
+.kpi-card.green .kpi-value { color: var(--green); }
+.kpi-card.amber { border-color: rgba(245,158,11,0.3);  background: rgba(245,158,11,0.06); }
+.kpi-card.amber .kpi-value { color: var(--yellow); }
+
+/* ─── SCROLLABLE CONTENT ─────────────────────────────── */
+#content {
+  flex: 1; overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 16px 80px;
+  scrollbar-width: none;
+}
+#content::-webkit-scrollbar { display: none; }
+
+/* ─── ITEM CARDS ─────────────────────────────────────── */
+.item-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px;
+  margin-bottom: 10px;
+  transition: border-color .2s, transform .15s;
+  cursor: pointer; position: relative; overflow: hidden;
+}
+.item-card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px; border-radius: 3px 0 0 3px;
+}
+.item-card.ok::before    { background: var(--green); }
+.item-card.warn::before  { background: var(--yellow); }
+.item-card.alert::before { background: var(--red); }
+.item-card:active        { transform: scale(0.985); }
+
+.card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+.card-code {
+  font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 500;
+  background: var(--bg3); color: var(--text2);
+  padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border);
+}
+.card-badge {
+  font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 20px;
+  display: flex; align-items: center; gap: 4px;
+}
+.badge-ok    { background: var(--green-bg); color: var(--green); border: 1px solid rgba(16,185,129,.2); }
+.badge-warn  { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(245,158,11,.2); }
+.badge-alert { background: var(--red-bg); color: var(--red); border: 1px solid rgba(239,68,68,.2); }
+.badge-blue  { background: var(--blue-glow); color: var(--blue); border: 1px solid rgba(59,130,246,.2); }
+
+.card-name { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 8px; line-height: 1.3; }
+.card-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.meta-chip {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 6px; padding: 3px 8px;
+  font-size: 11px; color: var(--text2);
+  display: flex; align-items: center; gap: 4px;
+}
+.meta-chip b { color: var(--text); }
+.card-progress { margin-bottom: 10px; }
+.progress-label { display: flex; justify-content: space-between; font-size: 10px; color: var(--text3); margin-bottom: 4px; }
+.progress-bar { height: 4px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 4px; transition: width .4s ease; }
+.fill-green  { background: var(--green); }
+.fill-yellow { background: var(--yellow); }
+.fill-red    { background: var(--red); }
+
+.card-footer { display: flex; gap: 8px; }
+.btn-edit {
+  flex: 1; padding: 8px; border-radius: 9px; font-family: inherit;
+  font-size: 12px; font-weight: 600; cursor: pointer; border: none;
+  background: var(--bg3); color: var(--text2);
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  transition: all .2s;
+}
+.btn-edit:active { background: var(--blue-dim); color: #fff; }
+
+/* ─── FAB ─────────────────────────────────────────────── */
+#fab {
+  position: fixed; bottom: calc(var(--tab-h) + 16px + var(--safe-bot));
+  right: 16px; z-index: 20;
+  width: 52px; height: 52px; border-radius: 16px;
+  background: var(--blue-dim); border: none;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 20px rgba(29,78,216,0.5);
+  cursor: pointer; transition: transform .2s;
+}
+#fab:active { transform: scale(0.92); }
+#fab svg { width: 24px; height: 24px; color: #fff; }
+
+/* ─── BOTTOM NAV ─────────────────────────────────────── */
+#bottomnav {
+  height: calc(var(--tab-h) + var(--safe-bot));
+  padding-bottom: var(--safe-bot);
+  background: rgba(10,15,30,0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center;
+  flex-shrink: 0; z-index: 25;
+}
+.nav-item {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 3px;
+  cursor: pointer; padding: 8px 4px;
+  color: var(--text3); font-size: 10px; font-weight: 600;
+  transition: color .2s; border: none; background: none; font-family: inherit;
+}
+.nav-item svg { width: 20px; height: 20px; }
+.nav-item.active { color: var(--blue); }
+
+/* ─── MODAL ──────────────────────────────────────────── */
+#modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+  z-index: 50; display: none; align-items: flex-end;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+#modal-overlay.open { display: flex; }
+#modal-sheet {
+  background: var(--bg2); border-radius: 20px 20px 0 0;
+  width: 100%; padding: 0 0 calc(20px + var(--safe-bot));
+  max-height: 92vh; overflow-y: auto; scrollbar-width: none;
+  animation: slideUp .3s cubic-bezier(0.32,0.72,0,1);
+}
+#modal-sheet::-webkit-scrollbar { display: none; }
+@keyframes slideUp {
+  from { transform: translateY(100%); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+.sheet-handle {
+  width: 36px; height: 4px; background: var(--border2);
+  border-radius: 4px; margin: 12px auto 16px;
+}
+.sheet-header {
+  padding: 0 20px 16px;
+  display: flex; justify-content: space-between; align-items: center;
+  border-bottom: 1px solid var(--border);
+}
+.sheet-title { font-size: 16px; font-weight: 700; }
+.sheet-close {
+  width: 32px; height: 32px; background: var(--surface); border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; border: 1px solid var(--border);
+}
+.sheet-close svg { width: 14px; height: 14px; }
+.sheet-body { padding: 20px; }
+
+/* ─── FORM ELEMENTS ──────────────────────────────────── */
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 11px; font-weight: 600; color: var(--text2); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: .5px; }
+.form-input, .form-select {
+  width: 100%; background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 10px; color: var(--text); font-family: inherit; font-size: 14px;
+  padding: 11px 14px; outline: none; transition: border-color .2s;
+  -webkit-appearance: none; appearance: none;
+}
+.form-input:focus, .form-select:focus { border-color: var(--blue); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+.form-section {
+  background: rgba(59,130,246,0.05); border: 1px solid rgba(59,130,246,0.15);
+  border-radius: 12px; padding: 14px; margin-bottom: 14px;
+}
+.form-section-title {
+  font-size: 11px; font-weight: 700; color: var(--blue);
+  text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+
+.lot-row {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px; margin-bottom: 6px;
+  display: grid; grid-template-columns: 1fr 80px 120px 28px; gap: 6px; align-items: center;
+}
+.lot-row input { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-family: inherit; font-size: 12px; padding: 6px 8px; outline: none; width: 100%; }
+.lot-row input:focus { border-color: var(--blue); }
+.lot-del { width: 28px; height: 28px; background: var(--red-bg); color: var(--red); border: none; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+
+.btn-primary {
+  width: 100%; padding: 14px; background: var(--blue-dim); color: #fff;
+  border: none; border-radius: 12px; font-family: inherit; font-size: 15px;
+  font-weight: 700; cursor: pointer; transition: opacity .2s;
+}
+.btn-primary:active { opacity: .85; }
+.btn-secondary {
+  width: 100%; padding: 14px; background: var(--surface); color: var(--text2);
+  border: 1px solid var(--border); border-radius: 12px; font-family: inherit;
+  font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 8px;
+}
+
+/* ─── ALERT PANEL ────────────────────────────────────── */
+#alert-panel {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+  z-index: 60; display: none; align-items: flex-end;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+#alert-panel.open { display: flex; }
+#alert-sheet {
+  background: var(--bg2); border-radius: 20px 20px 0 0;
+  width: 100%; padding: 0 0 calc(20px + var(--safe-bot));
+  max-height: 80vh; overflow-y: auto; scrollbar-width: none;
+  animation: slideUp .3s cubic-bezier(0.32,0.72,0,1);
+}
+.alert-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px 20px; border-bottom: 1px solid var(--border);
+}
+.alert-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  margin-top: 5px; flex-shrink: 0;
+}
+.alert-dot.red    { background: var(--red); box-shadow: 0 0 8px var(--red); }
+.alert-dot.yellow { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
+.alert-text { font-size: 13px; color: var(--text); line-height: 1.4; }
+.alert-sub  { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* ─── EXPORT TOAST ───────────────────────────────────── */
+#toast {
+  position: fixed; bottom: calc(var(--tab-h) + 80px + var(--safe-bot));
+  left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--green-dim); color: #fff;
+  padding: 10px 20px; border-radius: 12px; font-size: 13px; font-weight: 600;
+  z-index: 100; opacity: 0; transition: all .3s; white-space: nowrap;
+  border: 1px solid rgba(16,185,129,.3); pointer-events: none;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ─── EMPTY STATE ────────────────────────────────────── */
+.empty-state { text-align: center; padding: 60px 20px; color: var(--text3); }
+.empty-state svg { width: 48px; height: 48px; margin-bottom: 12px; opacity: .4; }
+.empty-state p { font-size: 14px; }
+
+/* ─── SECTION HEADER ─────────────────────────────────── */
+.section-header {
+  font-size: 11px; font-weight: 700; color: var(--text3);
+  text-transform: uppercase; letter-spacing: 1px;
+  padding: 14px 0 8px; display: flex; align-items: center; gap: 8px;
+}
+.section-count {
+  background: var(--surface); border: 1px solid var(--border);
+  padding: 1px 7px; border-radius: 20px; font-size: 10px;
+}
+
+/* ─── INSTALL BANNER ─────────────────────────────────── */
+#install-banner {
+  display: none; margin: 0 16px 10px;
+  background: linear-gradient(135deg, rgba(29,78,216,0.2), rgba(59,130,246,0.1));
+  border: 1px solid rgba(59,130,246,0.3);
+  border-radius: 12px; padding: 12px 14px;
+  align-items: center; gap: 10px;
+}
+#install-banner.show { display: flex; }
+.install-text { flex: 1; font-size: 12px; color: var(--text2); }
+.install-text b { color: var(--text); display: block; margin-bottom: 2px; }
+.btn-install {
+  background: var(--blue-dim); color: #fff; border: none;
+  border-radius: 8px; padding: 7px 12px; font-family: inherit;
+  font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- TOP NAV -->
+  <nav id="topnav">
+    <div class="nav-logo">
+      <svg fill="none" stroke="#fff" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+    </div>
+    <div id="nav-title">Lab<span>Stock</span></div>
+    <button id="bell-btn" onclick="toggleAlertPanel()">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+      <span id="alert-badge" class="hidden"></span>
+    </button>
+  </nav>
+
+  <!-- INSTALL BANNER -->
+  <div id="install-banner">
+    <div class="install-text">
+      <b>Installer l'application</b>
+      Accès hors-ligne & notifications
+    </div>
+    <button class="btn-install" onclick="installPWA()">Installer</button>
+    <button onclick="document.getElementById('install-banner').classList.remove('show')" style="background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;">×</button>
+  </div>
+
+  <!-- SEARCH -->
+  <div id="searchbar">
+    <div class="search-wrap">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+      <input id="searchInput" type="search" placeholder="Rechercher MABEC, nom..." oninput="onSearch()">
+      <div id="clear-search" onclick="clearSearch()">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div id="tabbar">
+    <div class="tab-track">
+      <button class="tab-btn active" id="tab-cons" onclick="switchTab('cons')">
+        🧪 Consommables
+        <span class="tab-badge" id="badge-cons">0</span>
+      </button>
+      <button class="tab-btn" id="tab-equip" onclick="switchTab('equip')">
+        🔬 Équipements
+        <span class="tab-badge" id="badge-equip">0</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI STRIP -->
+  <div id="kpi-strip"></div>
+
+  <!-- CONTENT -->
+  <div id="content"></div>
+
+  <!-- FAB -->
+  <button id="fab" onclick="openAddModal()">
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+  </button>
+
+  <!-- BOTTOM NAV -->
+  <nav id="bottomnav">
+    <button class="nav-item active" id="nav-home" onclick="navGo('home')">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+      Accueil
+    </button>
+    <button class="nav-item" id="nav-alerts" onclick="navGo('alerts')">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+      Alertes
+    </button>
+    <button class="nav-item" id="nav-export" onclick="exportToExcel()">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      Export
+    </button>
+    <button class="nav-item" id="nav-settings" onclick="navGo('settings')">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+      Paramètres
+    </button>
+  </nav>
+</div>
+
+<!-- EDIT MODAL -->
+<div id="modal-overlay" onclick="handleOverlayClick(event)">
+  <div id="modal-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="sheet-title" id="modal-title">Modifier</div>
+      <div class="sheet-close" onclick="closeModal()">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </div>
+    </div>
+    <div class="sheet-body" id="modal-body"></div>
+  </div>
+</div>
+
+<!-- ALERT PANEL -->
+<div id="alert-panel" onclick="handleAlertOverlayClick(event)">
+  <div id="alert-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="sheet-title">🔔 Alertes actives</div>
+      <div class="sheet-close" onclick="closeAlertPanel()">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </div>
+    </div>
+    <div id="alert-list"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast">✅ Export Excel généré !</div>
+
+<script>
+// ─── DATA ──────────────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'labstock_data_v1';
+
+const defaultInventory = [
+  { id:'ETH-96', name:'Ethanol (Alcohol 96°)', unit:'L', threshold:1, max:20, useQty:0.2, useFreq:'day', lots:[{lotNum:'LOT26-01',qty:12,expiry:'2027-05-12'}] },
+  { id:'ETA-SOL', name:'Solution etalon 1314 µs/cm', unit:'L', threshold:1, max:5, useQty:0.05, useFreq:'day', lots:[{lotNum:'LOT26-02',qty:0.8,expiry:'2026-11-20'}] },
+  { id:'BACT-ENZ', name:'Kit Test bactérie : Enzyme', unit:'Kit', threshold:5, max:30, useQty:2, useFreq:'week', lots:[{lotNum:'LOT26-03',qty:15,expiry:'2027-08-15'}] },
+  { id:'THF-LC', name:'THF', unit:'L', threshold:4, max:25, useQty:0.08, useFreq:'day', lots:[{lotNum:'LOT26-04A',qty:6,expiry:'2028-01-10'},{lotNum:'LOT26-04B',qty:4,expiry:'2026-11-05'}] },
+  { id:'PROP-GLY', name:'1,2 Propanediol (propylene glycol)', unit:'L', threshold:2, max:20, useQty:0.1, useFreq:'day', lots:[{lotNum:'LOT26-05',qty:8.1,expiry:'2027-10-05'}] },
+  { id:'KOH-01N', name:'Hydroxyde de Potasium 0,1N', unit:'L', threshold:0.2, max:2, useQty:0.01, useFreq:'day', lots:[{lotNum:'LOT26-06',qty:0.5,expiry:'2026-12-01'}] },
+  { id:'PH-09', name:'PH9', unit:'L', threshold:2, max:10, useQty:0.05, useFreq:'day', lots:[{lotNum:'LOT26-07',qty:7.8,expiry:'2027-03-22'}] },
+  { id:'PH-07', name:'PH7', unit:'L', threshold:2, max:10, useQty:0.05, useFreq:'day', lots:[{lotNum:'LOT26-08',qty:5.5,expiry:'2027-04-18'}] },
+  { id:'PH-04', name:'PH4', unit:'L', threshold:2, max:10, useQty:0.05, useFreq:'day', lots:[{lotNum:'LOT26-09',qty:3.7,expiry:'2027-02-11'}] },
+  { id:'PH-10', name:'PH10', unit:'L', threshold:0.5, max:5, useQty:0.02, useFreq:'day', lots:[{lotNum:'LOT26-10',qty:0.4,expiry:'2026-10-30'}] },
+  { id:'PH-06', name:'PH6', unit:'L', threshold:2, max:10, useQty:0.05, useFreq:'day', lots:[{lotNum:'LOT26-11',qty:2,expiry:'2027-06-14'}] },
+  { id:'ETA-1015', name:'Solution etalon 1015 µs/cm', unit:'L', threshold:0.5, max:5, useQty:0.05, useFreq:'day', lots:[{lotNum:'LOT26-12',qty:1.5,expiry:'2027-01-25'}] },
+  { id:'KIT-URG', name:'Kit Test bactérie : ultralyse (rouge)', unit:'Kit', threshold:5, max:50, useQty:2, useFreq:'week', lots:[{lotNum:'LOT26-13',qty:14,expiry:'2027-08-19'}] },
+  { id:'KIT-RES', name:'Kit Test bactérie : tube ultralute(résine)', unit:'Kit', threshold:5, max:50, useQty:2, useFreq:'week', lots:[{lotNum:'LOT26-14',qty:14,expiry:'2027-09-02'}] },
+  { id:'KIT-VRT', name:'Kit Test bactérie : tube luminisolve (vert)', unit:'Kit', threshold:5, max:50, useQty:2, useFreq:'week', lots:[{lotNum:'LOT26-15',qty:14,expiry:'2027-08-24'}] },
+  { id:'KIT-WHT', name:'Kit Test bactérie : le blanc', unit:'Kit', threshold:2, max:10, useQty:1, useFreq:'week', lots:[{lotNum:'LOT26-16',qty:1,expiry:'2026-07-12'}] },
+  { id:'CONS-PPJ', name:'Papier Joseph', unit:'Rame', threshold:2, max:10, useQty:1, useFreq:'week', lots:[{lotNum:'LOT-PPJ01',qty:5,expiry:'2029-12-31'}] },
+  { id:'CONS-PPL', name:'Pipette en plastique (100 ou 200 µl)', unit:'Boite', threshold:3, max:15, useQty:1, useFreq:'day', lots:[{lotNum:'LOT-PLP01',qty:8,expiry:'2028-06-15'}] },
+  { id:'CONS-CAP', name:'Capsule en aluminium', unit:'Paquet', threshold:5, max:20, useQty:2, useFreq:'week', lots:[{lotNum:'LOT-CAP01',qty:12,expiry:'2030-01-01'}] },
+];
+
+const defaultEquipments = [
+  { id:'EQ-BUR', name:'Burette de dosage', location:'dosage acide / base', lastCalib:'2025-11-05', freqMonths:12, state:'Opérationnel', needBackup:'Non', backupInStock:'Non', needCalib:'Oui' },
+  { id:'EQ-PHM', name:'pH mètre', location:'contrôle pH', lastCalib:'', freqMonths:0, state:'Opérationnel', needBackup:'Oui', backupInStock:'Oui', needCalib:'User' },
+  { id:'EQ-TIT', name:'Titrateur automatique', location:'Milliequivalent acide total', lastCalib:'2025-08-14', freqMonths:6, state:'Opérationnel', needBackup:'Oui', backupInStock:'Non', needCalib:'Oui' },
+  { id:'EQ-CND', name:'Conductimètre', location:'contrôle conductivité', lastCalib:'', freqMonths:0, state:'Opérationnel', needBackup:'Non', backupInStock:'Non', needCalib:'User' },
+  { id:'EQ-BAL', name:'Weighing Balance', location:'', lastCalib:'2025-05-20', freqMonths:12, state:'Opérationnel', needBackup:'Oui', backupInStock:'Oui', needCalib:'Oui' },
+  { id:'EQ-ETU', name:'Etuve', location:'', lastCalib:'2025-07-15', freqMonths:12, state:'Opérationnel', needBackup:'Non', backupInStock:'Non', needCalib:'Oui' },
+  { id:'EQ-FOR', name:'Four', location:'', lastCalib:'2025-06-11', freqMonths:12, state:'Opérationnel', needBackup:'Non', backupInStock:'Non', needCalib:'Oui' },
+  { id:'EQ-MIX', name:'Mixer', location:'', lastCalib:'', freqMonths:0, state:'Opérationnel', needBackup:'Non', backupInStock:'Non', needCalib:'Non' },
+  { id:'EQ-DES', name:'Desicateur', location:'', lastCalib:'', freqMonths:0, state:'Opérationnel', needBackup:'Oui', backupInStock:'Oui', needCalib:'Non' },
+  { id:'EQ-EPH', name:'Electrode pH (en verre)', location:'Contrôle pH acide', lastCalib:'2026-03-01', freqMonths:3, state:'Opérationnel', needBackup:'Oui', backupInStock:'Oui', needCalib:'Oui' },
+  { id:'EQ-ECN', name:'Electrode conductivité', location:'Contrôle conductivité', lastCalib:'2026-03-01', freqMonths:6, state:'Opérationnel', needBackup:'Oui', backupInStock:'Oui', needCalib:'Oui' },
+  { id:'EQ-CRN', name:'Creuset en nickel', location:'Rapport pigments sur liants (P/L)', lastCalib:'', freqMonths:0, state:'Opérationnel', needBackup:'Oui', backupInStock:'Oui', needCalib:'Non' },
+  { id:'EQ-MP1', name:'Micropipette (100 ul)', location:'Bacterie', lastCalib:'2025-12-10', freqMonths:6, state:'Opérationnel', needBackup:'Oui', backupInStock:'Non', needCalib:'Oui' },
+  { id:'EQ-MP2', name:'Micropipette (1000 ul)', location:'Bacterie', lastCalib:'2025-12-10', freqMonths:6, state:'Opérationnel', needBackup:'Oui', backupInStock:'Non', needCalib:'Oui' },
+  { id:'EQ-EPR', name:'Eprouvette gradué en verre 50 ml', location:'Milliequivalent acide total', lastCalib:'', freqMonths:0, state:'Opérationnel', needBackup:'Oui', backupInStock:'Oui', needCalib:'Non' },
+  { id:'EQ-FIO', name:'Fiole jaugée 1000 L', location:'Milliequivalent acide total', lastCalib:'2025-03-12', freqMonths:12, state:'Opérationnel', needBackup:'Oui', backupInStock:'Non', needCalib:'Oui' },
+];
+
+// ─── PERSISTENCE ───────────────────────────────────────────────────────────────
+function loadData() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch(e) {}
+  return { inventory: defaultInventory, equipments: defaultEquipments };
+}
+function saveData() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ inventory, equipments })); } catch(e) {}
+}
+
+let { inventory, equipments } = loadData();
+let currentTab = 'cons';
+let searchQuery = '';
+let editingId = null;
+let editingType = null;
+let deferredInstall = null;
+
+// ─── PWA INSTALL ───────────────────────────────────────────────────────────────
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredInstall = e;
+  document.getElementById('install-banner').classList.add('show');
+});
+async function installPWA() {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  const { outcome } = await deferredInstall.userChoice;
+  deferredInstall = null;
+  document.getElementById('install-banner').classList.remove('show');
+}
+
+// ─── SERVICE WORKER ────────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data?.type === 'CHECK_ALERTS') scheduleLocalNotifications();
+  });
+}
+
+// ─── NOTIFICATIONS ─────────────────────────────────────────────────────────────
+async function requestNotifPermission() {
+  if (!('Notification' in window)) return false;
+  if (Notification.permission === 'granted') return true;
+  const perm = await Notification.requestPermission();
+  return perm === 'granted';
+}
+
+function getAlerts() {
+  const alerts = [];
+  inventory.forEach(item => {
+    const total = item.lots.reduce((s,l) => s+parseFloat(l.qty||0), 0);
+    const days = daysToRupture(item, total);
+    if (total <= item.threshold) alerts.push({ level:'red', title:`⛔ ${item.id} — Rupture imminente`, sub:`${item.name} · Stock: ${total} ${item.unit} (seuil: ${item.threshold})` });
+    else if (days <= 7) alerts.push({ level:'red', title:`⚠️ ${item.id} — Rupture sous ${days} j`, sub:item.name });
+    else if (days <= 30) alerts.push({ level:'yellow', title:`🔶 ${item.id} — Stock faible`, sub:`${item.name} · Rupture dans ~${days} jours` });
+  });
+  equipments.forEach(eq => {
+    const c = calibStatus(eq);
+    if (c.level === 'critical') alerts.push({ level:'red', title:`⛔ ${eq.id} — Étalonnage critique`, sub:`${eq.name} · ${c.text}` });
+    else if (c.level === 'warning') alerts.push({ level:'yellow', title:`⚠️ ${eq.id} — Étalonnage à prévoir`, sub:`${eq.name} · ${c.text}` });
+  });
+  // Expiring lots
+  inventory.forEach(item => {
+    item.lots.forEach(lot => {
+      const d = daysUntil(lot.expiry);
+      if (d >= 0 && d <= 90) alerts.push({ level: d <= 30 ? 'red' : 'yellow', title:`📅 LOT ${lot.lotNum} expire bientôt`, sub:`${item.name} · Dans ${d} jours (${lot.expiry})` });
+    });
+  });
+  return alerts;
+}
+
+function scheduleLocalNotifications() {
+  const alerts = getAlerts().filter(a => a.level === 'red');
+  if (!alerts.length) return;
+  if (Notification.permission !== 'granted') return;
+  new Notification('LabStock — Alertes critiques', {
+    body: `${alerts.length} alerte(s) nécessitent votre attention`,
+    icon: './icon-192.png',
+    badge: './icon-192.png',
+    tag: 'labstock-critical'
+  });
+}
+
+// ─── HELPERS ───────────────────────────────────────────────────────────────────
+function daysToRupture(item, total) {
+  if (total <= 0) return 0;
+  if (!item.useQty || item.useQty <= 0) return Infinity;
+  return Math.floor(total / (item.useFreq === 'week' ? item.useQty/7 : item.useQty));
+}
+function ruptureText(days) {
+  if (days === 0) return 'Rupture !';
+  if (days === Infinity) return 'Non définie';
+  if (days <= 7) return `Rupture < ${days} j`;
+  if (days <= 30) return `Rupture ~${days} j`;
+  return `~${days} jours`;
+}
+function daysUntil(dateStr) {
+  if (!dateStr) return 9999;
+  return Math.ceil((new Date(dateStr) - new Date()) / 86400000);
+}
+function calibStatus(eq) {
+  if (eq.needCalib === 'Non') return { text:'Aucun étalonnage', level:'safe' };
+  if (eq.needCalib === 'User') return { text:'Contrôle utilisateur', level:'user' };
+  if (!eq.lastCalib) return { text:'Non étalonné', level:'critical' };
+  const next = new Date(eq.lastCalib);
+  next.setMonth(next.getMonth() + parseInt(eq.freqMonths));
+  const d = Math.ceil((next - new Date()) / 86400000);
+  if (d <= 0) return { text:`Périmé (${Math.abs(d)} j)`, level:'critical' };
+  if (d <= 30) return { text:`À étalonner (${d} j)`, level:'warning' };
+  return { text:`OK — ${d} j restants`, level:'safe' };
+}
+
+// ─── KPI RENDER ────────────────────────────────────────────────────────────────
+function renderKPIs() {
+  const strip = document.getElementById('kpi-strip');
+  if (currentTab === 'cons') {
+    const total = inventory.length;
+    const alerts = inventory.filter(i => {
+      const tq = i.lots.reduce((s,l)=>s+parseFloat(l.qty||0),0);
+      return tq <= i.threshold || daysToRupture(i,tq) <= 7;
+    }).length;
+    const warn = inventory.filter(i => {
+      const tq = i.lots.reduce((s,l)=>s+parseFloat(l.qty||0),0);
+      const d = daysToRupture(i,tq);
+      return d > 7 && d <= 30;
+    }).length;
+    strip.innerHTML = `
+      <div class="kpi-card blue"><div class="kpi-label">Total</div><div class="kpi-value">${total}</div><div class="kpi-sub">Articles</div></div>
+      <div class="kpi-card red"><div class="kpi-label">Alertes</div><div class="kpi-value">${alerts}</div><div class="kpi-sub">Critiques</div></div>
+      <div class="kpi-card amber"><div class="kpi-label">Attention</div><div class="kpi-value">${warn}</div><div class="kpi-sub">Stocks faibles</div></div>
+      <div class="kpi-card green"><div class="kpi-label">OK</div><div class="kpi-value">${total-alerts-warn}</div><div class="kpi-sub">Suffisants</div></div>
+    `;
+  } else {
+    const total = equipments.length;
+    const crit = equipments.filter(e => calibStatus(e).level === 'critical').length;
+    const warn = equipments.filter(e => calibStatus(e).level === 'warning').length;
+    const ok = equipments.filter(e => ['safe','user'].includes(calibStatus(e).level)).length;
+    strip.innerHTML = `
+      <div class="kpi-card blue"><div class="kpi-label">Total</div><div class="kpi-value">${total}</div><div class="kpi-sub">Équipements</div></div>
+      <div class="kpi-card red"><div class="kpi-label">Critique</div><div class="kpi-value">${crit}</div><div class="kpi-sub">Étalonnage expiré</div></div>
+      <div class="kpi-card amber"><div class="kpi-label">À prévoir</div><div class="kpi-value">${warn}</div><div class="kpi-sub">Dans 30 j</div></div>
+      <div class="kpi-card green"><div class="kpi-label">Conforme</div><div class="kpi-value">${ok}</div><div class="kpi-sub">À jour</div></div>
+    `;
+  }
+}
+
+// ─── CARDS RENDER ──────────────────────────────────────────────────────────────
+function renderContent() {
+  const content = document.getElementById('content');
+  const q = searchQuery.toLowerCase();
+
+  if (currentTab === 'cons') {
+    let items = inventory;
+    if (q) items = items.filter(i => i.id.toLowerCase().includes(q) || i.name.toLowerCase().includes(q));
+    // Sort: alerts first
+    items = [...items].sort((a,b) => {
+      const tqa = a.lots.reduce((s,l)=>s+parseFloat(l.qty||0),0);
+      const tqb = b.lots.reduce((s,l)=>s+parseFloat(l.qty||0),0);
+      const da = daysToRupture(a,tqa); const db = daysToRupture(b,tqb);
+      const sa = (tqa<=a.threshold||da<=7)?0:(da<=30?1:2);
+      const sb = (tqb<=b.threshold||db<=7)?0:(db<=30?1:2);
+      return sa-sb;
+    });
+    if (!items.length) { content.innerHTML = `<div class="empty-state"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg><p>Aucun résultat pour "${searchQuery}"</p></div>`; return; }
+
+    let html = `<div class="section-header">Consommables <span class="section-count">${items.length}</span></div>`;
+    items.forEach(item => {
+      const totalQty = item.lots.reduce((s,l)=>s+parseFloat(l.qty||0),0);
+      const days = daysToRupture(item, totalQty);
+      const pct = item.max > 0 ? Math.min(totalQty/item.max*100,100) : 0;
+      const isAlert = totalQty <= item.threshold || days <= 7;
+      const isWarn = !isAlert && days <= 30;
+      const cls = isAlert ? 'alert' : isWarn ? 'warn' : 'ok';
+      const badgeCls = isAlert ? 'badge-alert' : isWarn ? 'badge-warn' : 'badge-ok';
+      const badgeTxt = isAlert ? '⛔ ALERTE' : isWarn ? '🔶 FAIBLE' : '✅ OK';
+      const fillCls = isAlert ? 'fill-red' : isWarn ? 'fill-yellow' : 'fill-green';
+      const lotsInfo = item.lots.length > 1 ? `${item.lots.length} lots` : item.lots[0]?.lotNum || '—';
+
+      html += `
+        <div class="item-card ${cls}" onclick="openEditModal('${item.id}','cons')">
+          <div class="card-top">
+            <span class="card-code">${item.id}</span>
+            <span class="card-badge ${badgeCls}">${badgeTxt}</span>
+          </div>
+          <div class="card-name">${item.name}</div>
+          <div class="card-meta">
+            <span class="meta-chip">📦 <b>${totalQty} ${item.unit}</b></span>
+            <span class="meta-chip">🎯 Seuil: <b>${item.threshold}</b></span>
+            <span class="meta-chip">⏱ ${ruptureText(days)}</span>
+            <span class="meta-chip">🧾 ${lotsInfo}</span>
+          </div>
+          <div class="card-progress">
+            <div class="progress-label"><span>Remplissage</span><span>${Math.round(pct)}%</span></div>
+            <div class="progress-bar"><div class="progress-fill ${fillCls}" style="width:${pct}%"></div></div>
+          </div>
+          <div class="card-footer">
+            <button class="btn-edit">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              Modifier
+            </button>
+          </div>
+        </div>`;
+    });
+    content.innerHTML = html;
+  } else {
+    let items = equipments;
+    if (q) items = items.filter(e => e.id.toLowerCase().includes(q) || e.name.toLowerCase().includes(q) || e.location.toLowerCase().includes(q));
+    items = [...items].sort((a,b) => {
+      const la = calibStatus(a).level; const lb = calibStatus(b).level;
+      const rank = {critical:0, warning:1, user:2, safe:3};
+      return (rank[la]||3)-(rank[lb]||3);
+    });
+    if (!items.length) { content.innerHTML = `<div class="empty-state"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg><p>Aucun résultat pour "${searchQuery}"</p></div>`; return; }
+
+    let html = `<div class="section-header">Équipements <span class="section-count">${items.length}</span></div>`;
+    items.forEach(eq => {
+      const c = calibStatus(eq);
+      const levelMap = { safe:'ok', warning:'warn', critical:'alert', user:'ok' };
+      const badgeMap = { safe:'badge-ok', warning:'badge-warn', critical:'badge-alert', user:'badge-blue' };
+      const badgeTxtMap = { safe:'✅ Conforme', warning:'⚠️ À étalonner', critical:'⛔ Critique', user:'🔵 Utilisateur' };
+      const cls = levelMap[c.level] || 'ok';
+      const backupAlert = eq.needBackup === 'Oui' && eq.backupInStock === 'Non';
+
+      html += `
+        <div class="item-card ${cls}" onclick="openEditModal('${eq.id}','equip')">
+          <div class="card-top">
+            <span class="card-code">${eq.id}</span>
+            <span class="card-badge ${badgeMap[c.level]}">${badgeTxtMap[c.level]}</span>
+          </div>
+          <div class="card-name">${eq.name}</div>
+          <div class="card-meta">
+            <span class="meta-chip">🎯 <b>${eq.location||'Usage général'}</b></span>
+            <span class="meta-chip">📅 ${c.text}</span>
+            ${backupAlert ? `<span class="meta-chip" style="border-color:rgba(239,68,68,.3);color:var(--red)">⚠️ Pas de backup</span>` : ''}
+            <span class="meta-chip">⚙️ ${eq.state}</span>
+          </div>
+          <div class="card-footer">
+            <button class="btn-edit">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              Modifier
+            </button>
+          </div>
+        </div>`;
+    });
+    content.innerHTML = html;
+  }
+}
+
+// ─── BADGE & ALERTS ────────────────────────────────────────────────────────────
+function updateBadges() {
+  const alerts = getAlerts();
+  const redCons = inventory.filter(i => { const tq=i.lots.reduce((s,l)=>s+parseFloat(l.qty||0),0); return tq<=i.threshold||daysToRupture(i,tq)<=7; }).length;
+  const redEquip = equipments.filter(e=>calibStatus(e).level==='critical').length;
+  document.getElementById('badge-cons').textContent = redCons || '';
+  document.getElementById('badge-equip').textContent = redEquip || '';
+  const total = alerts.length;
+  const badge = document.getElementById('alert-badge');
+  if (total > 0) { badge.textContent = total > 9 ? '9+' : total; badge.classList.remove('hidden'); }
+  else { badge.classList.add('hidden'); }
+}
+
+function toggleAlertPanel() {
+  const panel = document.getElementById('alert-panel');
+  const list = document.getElementById('alert-list');
+  const alerts = getAlerts();
+  list.innerHTML = alerts.length ? alerts.map(a => `
+    <div class="alert-item">
+      <div class="alert-dot ${a.level}"></div>
+      <div><div class="alert-text">${a.title}</div><div class="alert-sub">${a.sub}</div></div>
+    </div>`).join('') : `<div style="padding:30px;text-align:center;color:var(--text3)">✅ Aucune alerte active</div>`;
+  panel.classList.add('open');
+}
+function closeAlertPanel() { document.getElementById('alert-panel').classList.remove('open'); }
+function handleAlertOverlayClick(e) { if (e.target === document.getElementById('alert-panel')) closeAlertPanel(); }
+
+// ─── MODAL FORMS ───────────────────────────────────────────────────────────────
+function openEditModal(id, type) {
+  editingId = id; editingType = type;
+  const overlay = document.getElementById('modal-overlay');
+  const body = document.getElementById('modal-body');
+  const title = document.getElementById('modal-title');
+
+  if (type === 'cons') {
+    const item = inventory.find(i=>i.id===id);
+    title.textContent = `Modifier — ${item.id}`;
+    body.innerHTML = buildConsForm(item);
+    item.lots.forEach(l => addLotRowDOM(l.lotNum, l.qty, l.expiry));
+  } else {
+    const eq = equipments.find(e=>e.id===id);
+    title.textContent = `Modifier — ${eq.id}`;
+    body.innerHTML = buildEquipForm(eq);
+  }
+  overlay.classList.add('open');
+}
+
+function openAddModal() {
+  editingId = null; editingType = currentTab === 'cons' ? 'cons' : 'equip';
+  const overlay = document.getElementById('modal-overlay');
+  const body = document.getElementById('modal-body');
+  const title = document.getElementById('modal-title');
+  if (editingType === 'cons') {
+    title.textContent = 'Ajouter un consommable';
+    body.innerHTML = buildConsForm(null);
+  } else {
+    title.textContent = 'Ajouter un équipement';
+    body.innerHTML = buildEquipForm(null);
+  }
+  overlay.classList.add('open');
+}
+
+function buildConsForm(item) {
+  return `
+    <div class="form-group">
+      <label class="form-label">Code MABEC</label>
+      <input id="f-id" class="form-input" value="${item?.id||''}" placeholder="ex: ETH-96" required>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Désignation</label>
+      <input id="f-name" class="form-input" value="${item?.name||''}" placeholder="Nom du produit" required>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Unité</label>
+        <input id="f-unit" class="form-input" value="${item?.unit||''}" placeholder="L, Kit, ...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Seuil Min</label>
+        <input id="f-threshold" class="form-input" type="number" step="any" value="${item?.threshold||0}">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Capacité Max</label>
+        <input id="f-max" class="form-input" type="number" step="any" value="${item?.max||0}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Qté Usage</label>
+        <input id="f-useqty" class="form-input" type="number" step="any" value="${item?.useQty||0}">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Fréquence d'usage</label>
+      <select id="f-freq" class="form-select">
+        <option value="day" ${item?.useFreq==='day'?'selected':''}>Par jour</option>
+        <option value="week" ${item?.useFreq==='week'?'selected':''}>Par semaine</option>
+      </select>
+    </div>
+    <div class="form-section">
+      <div class="form-section-title">
+        Lots & Expirations
+        <button type="button" onclick="addLotRowDOM('','','')" style="background:rgba(59,130,246,0.15);color:var(--blue);border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;">+ Lot</button>
+      </div>
+      <div id="lots-container"></div>
+    </div>
+    <button class="btn-primary" onclick="saveCons()">Enregistrer</button>
+    ${item ? `<button class="btn-secondary" onclick="deleteCons('${item.id}')">🗑 Supprimer</button>` : ''}
+  `;
+}
+
+function buildEquipForm(eq) {
+  const showCalib = !eq || eq.needCalib === 'Oui';
+  return `
+    <div class="form-group">
+      <label class="form-label">Code Interne</label>
+      <input id="f-eqid" class="form-input" value="${eq?.id||''}" placeholder="ex: EQ-BAL" required>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Désignation</label>
+      <input id="f-eqname" class="form-input" value="${eq?.name||''}" placeholder="Nom de l'équipement" required>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Application / Usage</label>
+      <input id="f-eqloc" class="form-input" value="${eq?.location||''}" placeholder="ex: Contrôle pH">
+    </div>
+    <div class="form-section">
+      <div class="form-section-title">Étalonnage</div>
+      <div class="form-group">
+        <label class="form-label">Type de contrôle</label>
+        <select id="f-needcalib" class="form-select" onchange="toggleCalibFields()">
+          <option value="Oui" ${eq?.needCalib==='Oui'?'selected':''}>Par Métrologue (Périodique)</option>
+          <option value="User" ${eq?.needCalib==='User'?'selected':''}>Par Utilisateur (chaque usage)</option>
+          <option value="Non" ${eq?.needCalib==='Non'?'selected':''}>Aucun étalonnage</option>
+        </select>
+      </div>
+      <div id="calib-fields" style="display:${showCalib?'block':'none'}">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Dernier étalonnage</label>
+            <input id="f-lastcalib" class="form-input" type="date" value="${eq?.lastCalib||''}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Périodicité (mois)</label>
+            <input id="f-freq" class="form-input" type="number" value="${eq?.freqMonths||12}">
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">État</label>
+        <select id="f-state" class="form-select">
+          <option value="Opérationnel" ${eq?.state==='Opérationnel'?'selected':''}>Opérationnel</option>
+          <option value="En Panne" ${eq?.state==='En Panne'?'selected':''}>En Panne</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Backup requis</label>
+        <select id="f-needbackup" class="form-select">
+          <option value="Oui" ${eq?.needBackup==='Oui'?'selected':''}>Oui</option>
+          <option value="Non" ${eq?.needBackup==='Non'?'selected':''}>Non</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Backup en stock</label>
+      <select id="f-hasbackup" class="form-select">
+        <option value="Oui" ${eq?.backupInStock==='Oui'?'selected':''}>Oui (disponible)</option>
+        <option value="Non" ${eq?.backupInStock==='Non'?'selected':''}>Non (absent)</option>
+      </select>
+    </div>
+    <button class="btn-primary" onclick="saveEquip()">Enregistrer</button>
+    ${eq ? `<button class="btn-secondary" onclick="deleteEquip('${eq.id}')">🗑 Supprimer</button>` : ''}
+  `;
+}
+
+function toggleCalibFields() {
+  const v = document.getElementById('f-needcalib').value;
+  document.getElementById('calib-fields').style.display = v === 'Oui' ? 'block' : 'none';
+}
+
+function addLotRowDOM(lotNum='', qty=0, expiry='') {
+  const c = document.getElementById('lots-container');
+  if (!c) return;
+  const id = 'lr_' + Math.random().toString(36).slice(2,6);
+  const div = document.createElement('div'); div.id = id; div.className = 'lot-row';
+  div.innerHTML = `
+    <input class="lot-num" type="text" placeholder="N° Lot" value="${lotNum}">
+    <input class="lot-qty" type="number" step="any" placeholder="Qté" value="${qty||''}">
+    <input class="lot-exp" type="date" value="${expiry}">
+    <button class="lot-del" type="button" onclick="document.getElementById('${id}').remove()">×</button>
+  `;
+  c.appendChild(div);
+}
+
+function saveCons() {
+  const id = document.getElementById('f-id').value.trim().toUpperCase();
+  if (!id) return;
+  const lots = [];
+  document.querySelectorAll('#lots-container .lot-row').forEach(row => {
+    const n = row.querySelector('.lot-num').value.trim();
+    const q = parseFloat(row.querySelector('.lot-qty').value) || 0;
+    const e = row.querySelector('.lot-exp').value;
+    if (n) lots.push({ lotNum:n, qty:q, expiry:e });
+  });
+  const obj = {
+    id, name: document.getElementById('f-name').value,
+    unit: document.getElementById('f-unit').value,
+    threshold: parseFloat(document.getElementById('f-threshold').value)||0,
+    max: parseFloat(document.getElementById('f-max').value)||0,
+    useQty: parseFloat(document.getElementById('f-useqty').value)||0,
+    useFreq: document.getElementById('f-freq').value,
+    lots: lots.length ? lots : [{ lotNum:'LOT-NEW', qty:0, expiry:'' }]
+  };
+  if (editingId) {
+    const idx = inventory.findIndex(i=>i.id===editingId);
+    if (idx >= 0) inventory[idx] = obj;
+  } else {
+    inventory.push(obj);
+  }
+  saveData(); closeModal(); render();
+}
+
+function saveEquip() {
+  const id = document.getElementById('f-eqid').value.trim().toUpperCase();
+  if (!id) return;
+  const needCalib = document.getElementById('f-needcalib').value;
+  const obj = {
+    id, name: document.getElementById('f-eqname').value,
+    location: document.getElementById('f-eqloc').value,
+    needCalib, state: document.getElementById('f-state').value,
+    needBackup: document.getElementById('f-needbackup').value,
+    backupInStock: document.getElementById('f-hasbackup').value,
+    lastCalib: needCalib==='Oui' ? (document.getElementById('f-lastcalib')?.value||'') : '',
+    freqMonths: needCalib==='Oui' ? parseInt(document.getElementById('f-freq')?.value)||12 : 0,
+  };
+  if (editingId) {
+    const idx = equipments.findIndex(e=>e.id===editingId);
+    if (idx >= 0) equipments[idx] = obj;
+  } else {
+    equipments.push(obj);
+  }
+  saveData(); closeModal(); render();
+}
+
+function deleteCons(id) {
+  if (!confirm('Supprimer cet article ?')) return;
+  inventory = inventory.filter(i=>i.id!==id);
+  saveData(); closeModal(); render();
+}
+function deleteEquip(id) {
+  if (!confirm('Supprimer cet équipement ?')) return;
+  equipments = equipments.filter(e=>e.id!==id);
+  saveData(); closeModal(); render();
+}
+
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+function handleOverlayClick(e) { if (e.target === document.getElementById('modal-overlay')) closeModal(); }
+
+// ─── SEARCH & TABS ─────────────────────────────────────────────────────────────
+function onSearch() {
+  searchQuery = document.getElementById('searchInput').value;
+  document.getElementById('clear-search').style.display = searchQuery ? 'flex' : 'none';
+  renderContent();
+}
+function clearSearch() {
+  searchQuery = '';
+  document.getElementById('searchInput').value = '';
+  document.getElementById('clear-search').style.display = 'none';
+  renderContent();
+}
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`tab-${tab}`).classList.add('active');
+  searchQuery = '';
+  document.getElementById('searchInput').value = '';
+  document.getElementById('clear-search').style.display = 'none';
+  render();
+}
+
+// ─── BOTTOM NAV ────────────────────────────────────────────────────────────────
+function navGo(page) {
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById(`nav-${page}`)?.classList.add('active');
+  if (page === 'alerts') { toggleAlertPanel(); }
+  else if (page === 'settings') { showSettings(); }
+  else { document.getElementById('nav-home').classList.add('active'); }
+}
+
+function showSettings() {
+  const overlay = document.getElementById('modal-overlay');
+  const title = document.getElementById('modal-title');
+  const body = document.getElementById('modal-body');
+  title.textContent = '⚙️ Paramètres';
+  body.innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <button class="btn-primary" onclick="requestNotifPermission().then(ok=>alert(ok?'✅ Notifications activées':'❌ Permission refusée'))">
+        🔔 Activer les notifications
+      </button>
+      <button class="btn-secondary" onclick="if(confirm('Réinitialiser toutes les données ?')){localStorage.removeItem('${STORAGE_KEY}');location.reload();}">
+        🔄 Réinitialiser les données
+      </button>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:12px;color:var(--text2);line-height:1.6;">
+        <b style="color:var(--text);display:block;margin-bottom:6px;">LabStock Manager PWA</b>
+        Version 1.0 · Mode hors-ligne disponible<br>
+        ${inventory.length} consommables · ${equipments.length} équipements<br>
+        Données sauvegardées localement
+      </div>
+    </div>
+  `;
+  overlay.classList.add('open');
+}
+
+// ─── EXCEL EXPORT ──────────────────────────────────────────────────────────────
+function getTodayStr() {
+  const d = new Date();
+  return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+}
+const THIN = { style:'thin', color:{rgb:'CBD5E1'} };
+const BORDER = { top:THIN, bottom:THIN, left:THIN, right:THIN };
+function s(font={}, fill=null, align='left') {
+  const st = { font:{name:'Arial',size:font.size||10,bold:!!font.bold,color:{rgb:font.color||'1E293B'}}, alignment:{horizontal:align,vertical:'center',wrapText:true}, border:BORDER };
+  if (fill) st.fill = { fgColor:{rgb:fill} };
+  return st;
+}
+function hdr(bg='1D4ED8',fg='FFFFFF') { return s({bold:true,color:fg,size:10},bg,'center'); }
+function C(val,style) { return {v:val,s:style}; }
+function aoa2ws(matrix) {
+  const ws={}; let maxR=0,maxC=0;
+  matrix.forEach((row,ri) => row.forEach((cell,ci) => {
+    if(cell==null) return;
+    const ref=XLSX.utils.encode_cell({r:ri,c:ci});
+    ws[ref] = typeof cell==='object'&&'v'in cell ? {v:cell.v,t:typeof cell.v==='number'?'n':'s',s:cell.s} : {v:cell,t:typeof cell==='number'?'n':'s'};
+    if(ri>maxR)maxR=ri; if(ci>maxC)maxC=ci;
+  }));
+  ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:maxR,c:maxC}});
+  return ws;
+}
+function getConsBg(item,tq,days) { return (tq<=item.threshold||days<=7)?'FEE2E2':days<=30?'FEF3C7':'D1FAE5'; }
+function getConsStatus(item,tq,days) {
+  if(tq<=item.threshold||days<=7) return {text:'⛔ ALERTE',fg:'DC2626'};
+  if(days<=30) return {text:'🔶 FAIBLE',fg:'92400E'};
+  return {text:'✅ OK',fg:'065F46'};
+}
+function ruptureTextXlsx(days) {
+  if(days===0) return '⛔ Rupture!'; if(days===Infinity) return 'Non définie';
+  if(days<=7) return `⚠️ Rupture <${days}j`; if(days<=30) return `🔶 ~${days} j`;
+  return `✅ ~${days} jours`;
+}
+function calibStatusXlsx(eq) {
+  if(eq.needCalib==='Non') return {text:'Aucun étalonnage',level:'safe'};
+  if(eq.needCalib==='User') return {text:'Contrôle utilisateur',level:'user'};
+  if(!eq.lastCalib) return {text:'⛔ Non étalonné',level:'critical'};
+  const next=new Date(eq.lastCalib); next.setMonth(next.getMonth()+parseInt(eq.freqMonths));
+  const d=Math.ceil((next-new Date())/86400000);
+  if(d<=0) return {text:`⛔ Périmé (${Math.abs(d)} j)`,level:'critical'};
+  if(d<=30) return {text:`⚠️ À étalonner (${d} j)`,level:'warning'};
+  return {text:`✅ OK — ${d} j`,level:'safe'};
+}
+function eqBg(level) { return level==='critical'?'FEE2E2':level==='warning'?'FEF3C7':level==='user'?'DBEAFE':'D1FAE5'; }
+
+function exportToExcel() {
+  const wb = XLSX.utils.book_new();
+  const today = getTodayStr();
+
+  // Sheet 1 – Consommables
+  const m1 = [];
+  const banner1 = r => { const row=[C(r,{font:{name:'Arial',size:15,bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'1E3A8A'}},alignment:{horizontal:'center',vertical:'center'}})]; for(let i=1;i<13;i++) row.push(C('',{fill:{fgColor:{rgb:'1E3A8A'}}})); return row; };
+  m1.push(banner1('REGISTRE CONSOMMABLES & STOCKS — LABORATOIRE'));
+  m1.push(banner1(`Généré le ${today} · Total: ${inventory.length} · Alertes: ${inventory.filter(i=>{const tq=i.lots.reduce((s,l)=>s+l.qty,0);return tq<=i.threshold||daysToRupture(i,tq)<=7;}).length}`));
+  m1.push(['Code','Désignation','N° Lot','Qté Lot','Expiration','Stock Total','Unité','Seuil','Max','Usage','Fréquence','Rupture','Statut'].map(h=>C(h,hdr())));
+  inventory.forEach(item => {
+    const tq=item.lots.reduce((s,l)=>s+parseFloat(l.qty||0),0);
+    const days=daysToRupture(item,tq);
+    const bg=getConsBg(item,tq,days);
+    const st=getConsStatus(item,tq,days);
+    const freq=item.useFreq==='day'?'/jour':'/semaine';
+    item.lots.forEach((lot,li) => {
+      m1.push([
+        li===0?C(item.id,s({bold:true,color:'1E3A8A'},bg,'center')):C('',s({},bg)),
+        li===0?C(item.name,s({bold:true},bg)):C('',s({},bg)),
+        C(lot.lotNum,s({},bg,'center')),C(parseFloat(lot.qty),s({},bg,'right')),C(lot.expiry,s({},bg,'center')),
+        li===0?C(tq,s({bold:true},bg,'right')):C('',s({},bg)),
+        li===0?C(item.unit,s({},bg,'center')):C('',s({},bg)),
+        li===0?C(item.threshold,s({},bg,'right')):C('',s({},bg)),
+        li===0?C(item.max,s({},bg,'right')):C('',s({},bg)),
+        li===0?C(item.useQty,s({},bg,'right')):C('',s({},bg)),
+        li===0?C(freq,s({},bg,'center')):C('',s({},bg)),
+        li===0?C(ruptureTextXlsx(days),s({},bg)):C('',s({},bg)),
+        li===0?C(st.text,s({bold:true,color:st.fg},bg,'center')):C('',s({},bg)),
+      ]);
+    });
+  });
+  const ws1=aoa2ws(m1);
+  ws1['!merges']=[{s:{r:0,c:0},e:{r:0,c:12}},{s:{r:1,c:0},e:{r:1,c:12}}];
+  ws1['!cols']=[14,35,16,10,16,11,8,9,8,9,10,26,12].map(w=>({wch:w}));
+  ws1['!views']=[{state:'frozen',ySplit:3}];
+  XLSX.utils.book_append_sheet(wb,ws1,'🧪 Consommables');
+
+  // Sheet 2 – Lots FEFO
+  const m2=[];
+  const banner2 = r => { const row=[C(r,{font:{name:'Arial',size:13,bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'1E3A8A'}},alignment:{horizontal:'center',vertical:'center'}})]; for(let i=1;i<9;i++) row.push(C('',{fill:{fgColor:{rgb:'1E3A8A'}}})); return row; };
+  m2.push(banner2("REGISTRE DES LOTS & EXPIRATIONS — FEFO"));
+  m2.push(banner2(`Généré le ${today} · Triés par date d'expiration croissante`));
+  m2.push(['Code','Désignation','N° Lot','Quantité','Unité','Expiration','Jours restants','Statut expiration','Priorité FEFO'].map(h=>C(h,hdr())));
+  const allLots=[];
+  inventory.forEach(item=>item.lots.forEach(lot=>allLots.push({item,lot,d:daysUntil(lot.expiry)})));
+  allLots.sort((a,b)=>a.d-b.d);
+  allLots.forEach(({item,lot,d},rank)=>{
+    let bg,st,sf;
+    if(d<=0){bg='FEE2E2';st='⛔ EXPIRÉ';sf='DC2626';}
+    else if(d<=90){bg='FEE2E2';st=`⚠️ ${d} j`;sf='DC2626';}
+    else if(d<=180){bg='FEF3C7';st=`🔶 ${d} j`;sf='92400E';}
+    else{bg='D1FAE5';st=`✅ ${d} j`;sf='065F46';}
+    const fefo=rank<3?'🔴 EN PREMIER':rank<8?'🟡 Intermédiaire':'🟢 Normal';
+    m2.push([C(item.id,s({bold:true,color:'1E3A8A'},bg,'center')),C(item.name,s({},bg)),C(lot.lotNum,s({},bg,'center')),C(parseFloat(lot.qty),s({},bg,'right')),C(item.unit,s({},bg,'center')),C(lot.expiry,s({},bg,'center')),C(d<9999?d:'N/A',s({},bg,'right')),C(st,s({bold:true,color:sf},bg)),C(fefo,s({bold:true},rank<3?'FEE2E2':rank<8?'FEF3C7':'D1FAE5'))]);
+  });
+  const ws2=aoa2ws(m2);
+  ws2['!merges']=[{s:{r:0,c:0},e:{r:0,c:8}},{s:{r:1,c:0},e:{r:1,c:8}}];
+  ws2['!cols']=[14,35,16,10,8,14,14,24,22].map(w=>({wch:w}));
+  ws2['!views']=[{state:'frozen',ySplit:3}];
+  XLSX.utils.book_append_sheet(wb,ws2,'📅 Lots & Expirations');
+
+  // Sheet 3 – Équipements
+  const m3=[];
+  const banner3 = r => { const row=[C(r,{font:{name:'Arial',size:14,bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'064E3B'}},alignment:{horizontal:'center',vertical:'center'}})]; for(let i=1;i<12;i++) row.push(C('',{fill:{fgColor:{rgb:'064E3B'}}})); return row; };
+  m3.push(banner3('REGISTRE MÉTROLOGIQUE DES ÉQUIPEMENTS — LABORATOIRE'));
+  m3.push(banner3(`Généré le ${today} · Total: ${equipments.length} équipements`));
+  m3.push(['Code','Équipement','Application','Type Contrôle','Dernier Ét.','Périodicité','Prochain Ét.','État','Backup Requis','Backup Dispo','Statut','Criticité'].map(h=>C(h,hdr('047857'))));
+  const ctrlL={'Oui':'Par Métrologue','User':'Par Utilisateur','Non':'Aucun'};
+  equipments.forEach(eq=>{
+    const c=calibStatusXlsx(eq);
+    const bg=eqBg(c.level);
+    const critMap={critical:{t:'🔴 CRITIQUE',f:'DC2626'},warning:{t:'🟡 SURVEILLANCE',f:'92400E'},user:{t:'🔵 UTILISATEUR',f:'2563EB'},safe:{t:'🟢 CONFORME',f:'065F46'}};
+    const crit=critMap[c.level]||critMap.safe;
+    let next='—';
+    if(eq.needCalib==='Oui'&&eq.lastCalib){const nd=new Date(eq.lastCalib);nd.setMonth(nd.getMonth()+parseInt(eq.freqMonths));next=nd.toISOString().slice(0,10);}
+    m3.push([C(eq.id,s({bold:true,color:'1E3A8A'},bg,'center')),C(eq.name,s({},bg)),C(eq.location||'—',s({},bg)),C(ctrlL[eq.needCalib]||'—',s({},bg,'center')),C(eq.lastCalib||'N/A',s({},bg,'center')),C(eq.freqMonths||'—',s({},bg,'center')),C(next,s({},bg,'center')),C(eq.state,s({color:eq.state==='En Panne'?'DC2626':'065F46'},bg,'center')),C(eq.needBackup,s({},bg,'center')),C(eq.backupInStock,s({color:eq.backupInStock==='Oui'?'065F46':'DC2626'},bg,'center')),C(c.text,s({color:crit.f},bg)),C(crit.t,s({bold:true,color:crit.f},bg,'center'))]);
+  });
+  const ws3=aoa2ws(m3);
+  ws3['!merges']=[{s:{r:0,c:0},e:{r:0,c:11}},{s:{r:1,c:0},e:{r:1,c:11}}];
+  ws3['!cols']=[13,28,28,20,16,14,16,14,14,12,28,14].map(w=>({wch:w}));
+  ws3['!views']=[{state:'frozen',ySplit:3}];
+  XLSX.utils.book_append_sheet(wb,ws3,'🔬 Équipements');
+
+  XLSX.writeFile(wb,'Registre_Master_Laboratoire.xlsx');
+  showToast();
+}
+
+function showToast() {
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ─── RENDER ────────────────────────────────────────────────────────────────────
+function render() {
+  renderKPIs();
+  renderContent();
+  updateBadges();
+}
+
+// ─── INIT ──────────────────────────────────────────────────────────────────────
+render();
+
+// Request notification on first load (deferred)
+setTimeout(() => {
+  if (Notification.permission === 'default') requestNotifPermission();
+}, 3000);
+</script>
+</body>
+</html>
